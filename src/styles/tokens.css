@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light;
+  --bg: #FAF7F2;
+  --surface: #FFFFFF;
+  --surface-soft: #F3EDE4;
+  --ink: #2C231F;
+  --muted: #7C6E66;
+  --border: rgba(44, 35, 31, 0.08);
+  --left: #CF7D64;
+  --left-fill: #CF7D64;
+  --left-soft: #F9EAE4;
+  --left-ink: #8E4732;
+  --left-border: rgba(207, 125, 100, 0.24);
+  --left-ring: rgba(207, 125, 100, 0.16);
+  --left-glow: rgba(207, 125, 100, 0.30);
+  --right: #5F8B8B;
+  --right-fill: #5F8B8B;
+  --right-soft: #E6F0EF;
+  --right-ink: #345C5C;
+  --right-border: rgba(95, 139, 139, 0.24);
+  --right-ring: rgba(95, 139, 139, 0.18);
+  --right-glow: rgba(95, 139, 139, 0.28);
+  --end-bg: #2C231F;
+  --end-ink: #FAF7F2;
+  --warn-bg: #FDF3E3;
+  --warn-ink: #8B5A1E;
+  --danger: #C2584A;
+  --shadow: 0 4px 16px rgba(44, 35, 31, 0.06);
+  --shadow-lg: 0 12px 32px rgba(44, 35, 31, 0.16);
+  --font-sans: ui-rounded, -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", system-ui, sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #141210;
+  --surface-soft: #1E1A17;
+  --ink: #EDE3D7;
+  --muted: #9A8D82;
+  --border: rgba(237, 227, 215, 0.10);
+  --left: #C98268;
+  --left-fill: #8B4E3B;
+  --left-soft: #2A1D19;
+  --left-ink: #F2B59E;
+  --left-border: rgba(201, 130, 104, 0.26);
+  --left-ring: rgba(201, 130, 104, 0.20);
+  --left-glow: rgba(201, 130, 104, 0.20);
+  --right: #6F9794;
+  --right-fill: #3D6260;
+  --right-soft: #172423;
+  --right-ink: #A3C9C6;
+  --right-border: rgba(111, 151, 148, 0.26);
+  --right-ring: rgba(111, 151, 148, 0.20);
+  --right-glow: rgba(111, 151, 148, 0.20);
+  --end-bg: #26211E;
+  --end-ink: #F2E7DC;
+  --warn-bg: #261E14;
+  --warn-ink: #E5B97B;
+  --danger: #DF7A6D;
+  --shadow: 0 4px 18px rgba(0, 0, 0, 0.50);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.65);
+}
