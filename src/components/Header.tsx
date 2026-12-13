@@ -18,8 +18,8 @@ export function Header({
           <svg viewBox="0 0 1024 1024" width="26" height="26">
             <defs>
               <linearGradient id="nuzzleMarkBg" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#C8765B" />
-                <stop offset="100%" stopColor="#AD5B42" />
+                <stop offset="0%" stopColor="#B05F45" />
+                <stop offset="100%" stopColor="#914730" />
               </linearGradient>
             </defs>
             <rect width="1024" height="1024" fill="url(#nuzzleMarkBg)" />

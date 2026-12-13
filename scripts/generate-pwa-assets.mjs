@@ -20,7 +20,7 @@ const opaqueIcons = [
 for (const { name, size } of opaqueIcons) {
   await sharp(iconSvg, { density: 384 })
     .resize(size, size)
-    .flatten({ background: '#AD5B42' })
+    .flatten({ background: '#914730' })
     .removeAlpha()
     .png({ compressionLevel: 9 })
     .toFile(resolve(publicDir, name))

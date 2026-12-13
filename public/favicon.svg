@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#C8765B" />
-      <stop offset="100%" stop-color="#AD5B42" />
+      <stop offset="0%" stop-color="#B05F45" />
+      <stop offset="100%" stop-color="#914730" />
     </linearGradient>
     <clipPath id="squircle">
       <rect width="1024" height="1024" rx="230" ry="230" />
@@ -17,7 +17,7 @@
     <path
       d="M 386 568 C 386 636, 434 688, 496 694"
       fill="none"
-      stroke="rgba(173,91,66,0.18)"
+      stroke="rgba(145,71,48,0.20)"
       stroke-width="22"
       stroke-linecap="round"
     />
