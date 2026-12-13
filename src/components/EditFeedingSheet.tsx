@@ -15,6 +15,11 @@ interface EditFeedingSheetProps {
     updatedStartAt: number,
     sideDurations: { side: Side; minutes: number }[],
   ) => void
+  onSaveQuick: (
+    sessionId: string,
+    updatedStartAt: number,
+    side: Side,
+  ) => void
   onDelete: (sessionId: string) => void
   onClose: () => void
 }
@@ -24,14 +29,23 @@ interface DraftSegment {
   minutes: number
 }
 
+const QUICK_SIDE_OPTIONS: { value: Side; label: string }[] = [
+  { value: 'L', label: 'Left' },
+  { value: 'R', label: 'Right' },
+]
+
 export function EditFeedingSheet({
   session,
   onSave,
+  onSaveQuick,
   onDelete,
   onClose,
 }: EditFeedingSheetProps) {
   const [startTimeStr, setStartTimeStr] = useState<string>(() =>
     toTimeInputValue(session.startedAt),
+  )
+  const [quickSide, setQuickSide] = useState<Side>(
+    () => session.segments[0]?.side ?? 'L',
   )
   const [drafts, setDrafts] = useState<DraftSegment[]>(() =>
     session.segments.map((seg) => ({
@@ -78,7 +92,11 @@ export function EditFeedingSheet({
       session.startedAt,
     )
     const nextStart = parsedStart ?? session.startedAt
-    onSave(session.id, nextStart, drafts)
+    if (session.quickLog) {
+      onSaveQuick(session.id, nextStart, quickSide)
+    } else {
+      onSave(session.id, nextStart, drafts)
+    }
     onClose()
   }
 
@@ -89,6 +107,61 @@ export function EditFeedingSheet({
     }
     onDelete(session.id)
     onClose()
+  }
+
+  if (session.quickLog) {
+    return (
+      <BottomSheet
+        title={`Edit Feeding · ${formatTimeOfDay(session.startedAt)}`}
+        onClose={onClose}
+      >
+        <div className="field-label">Side started</div>
+        <div className="chip-row">
+          {QUICK_SIDE_OPTIONS.map((opt) => {
+            const isSelected = quickSide === opt.value
+            const selClass = !isSelected
+              ? ''
+              : opt.value === 'R'
+                ? 'selected-R'
+                : 'selected-L'
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                className={`chip-btn ${selClass}`}
+                onClick={() => setQuickSide(opt.value)}
+              >
+                {opt.label}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="field-label">Start time</div>
+        <div className="time-input-row">
+          <span>Started at</span>
+          <input
+            type="time"
+            className="time-input"
+            aria-label="Feeding start time"
+            value={startTimeStr}
+            onChange={(e) => setStartTimeStr(e.target.value)}
+          />
+        </div>
+
+        <button type="button" className="sheet-primary-btn" onClick={handleSave}>
+          Save Changes
+        </button>
+
+        <button
+          type="button"
+          className={`sheet-danger-btn ${confirmDelete ? 'sheet-danger-confirm' : ''}`}
+          onClick={handleDeleteClick}
+        >
+          {confirmDelete ? 'Tap again to delete entry' : 'Delete Entry'}
+        </button>
+      </BottomSheet>
+    )
   }
 
   return (

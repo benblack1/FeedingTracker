@@ -9,14 +9,18 @@ import {
 import {
   adjustActiveStartTime,
   computeSuggestedNextSide,
+  convertActiveToQuickSession,
   createManualSession,
+  createQuickSession,
   finishActiveSession,
   finishWithCustomEndTime,
   finishWithOverrideDuration,
+  formatTimeOfDay,
   reopenSessionAsActive,
   sortSessionsDesc,
   startNewSession,
   switchActiveSide,
+  updateQuickSession,
   updateSession,
 } from '../domain/feedingLogic'
 import {
@@ -36,6 +40,7 @@ import {
 export interface UndoState {
   session: FeedingSession
   label: string
+  kind: 'reopen' | 'delete'
 }
 
 function getSystemDark(): boolean {
@@ -60,6 +65,8 @@ export function useFeedingTracker() {
   const persistenceRequestedRef = useRef(false)
   const mutatedActiveBeforeHydrateRef = useRef(false)
   const mutatedSettingsBeforeHydrateRef = useRef(false)
+  const activeSessionRef = useRef<ActiveSession | null>(null)
+  activeSessionRef.current = activeSession
 
   const clearUndo = useCallback(() => {
     if (undoTimerRef.current !== null) {
@@ -70,9 +77,13 @@ export function useFeedingTracker() {
   }, [])
 
   const scheduleUndo = useCallback(
-    (session: FeedingSession, label: string) => {
+    (
+      session: FeedingSession,
+      label: string,
+      kind: 'reopen' | 'delete' = 'reopen',
+    ) => {
       clearUndo()
-      setUndoState({ session, label })
+      setUndoState({ session, label, kind })
       undoTimerRef.current = window.setTimeout(() => {
         undoTimerRef.current = null
         setUndoState(null)
@@ -207,11 +218,30 @@ export function useFeedingTracker() {
     (completed: FeedingSession, undoLabel: string) => {
       setActiveSession(null)
       setSessions((prev) => sortSessionsDesc([completed, ...prev]))
-      scheduleUndo(completed, undoLabel)
+      scheduleUndo(completed, undoLabel, 'reopen')
       void clearActiveSession()
       void saveSession(completed)
     },
     [scheduleUndo],
+  )
+
+  const logQuickSide = useCallback(
+    (side: Side) => {
+      clearUndo()
+      const ts = Date.now()
+      const created = createQuickSession(side, ts)
+      const sideName = side === 'L' ? 'Left' : 'Right'
+      setNow(ts)
+      setSessions((prev) => sortSessionsDesc([created, ...prev]))
+      scheduleUndo(
+        created,
+        `Logged ${sideName} · ${formatTimeOfDay(ts)}`,
+        'delete',
+      )
+      void saveSession(created)
+      void ensurePersistentStorage()
+    },
+    [clearUndo, ensurePersistentStorage, scheduleUndo],
   )
 
   const endFeeding = useCallback(() => {
@@ -248,10 +278,15 @@ export function useFeedingTracker() {
 
   const undoEnd = useCallback(() => {
     if (!undoState) return
-    const { session } = undoState
+    const { session, kind } = undoState
+    clearUndo()
+    if (kind === 'delete') {
+      setSessions((prev) => prev.filter((item) => item.id !== session.id))
+      void deleteSession(session.id)
+      return
+    }
     const ts = Date.now()
     const restoredActive = reopenSessionAsActive(session, ts)
-    clearUndo()
     setNow(ts)
     setSessions((prev) => prev.filter((item) => item.id !== session.id))
     setActiveSession(restoredActive)
@@ -282,6 +317,17 @@ export function useFeedingTracker() {
     [clearUndo, ensurePersistentStorage],
   )
 
+  const logPastQuickSession = useCallback(
+    (input: { side: Side; startedAt: number }) => {
+      clearUndo()
+      const created = createQuickSession(input.side, input.startedAt)
+      setSessions((prev) => sortSessionsDesc([created, ...prev]))
+      void saveSession(created)
+      void ensurePersistentStorage()
+    },
+    [clearUndo, ensurePersistentStorage],
+  )
+
   const editSession = useCallback(
     (
       sessionId: string,
@@ -305,6 +351,21 @@ export function useFeedingTracker() {
     [],
   )
 
+  const editQuickSession = useCallback(
+    (sessionId: string, updatedStartAt: number, side: Side) => {
+      const existing = sessions.find((item) => item.id === sessionId)
+      if (!existing) return
+      const updated = updateQuickSession(existing, updatedStartAt, side)
+      setSessions((prev) =>
+        sortSessionsDesc(
+          prev.map((item) => (item.id === sessionId ? updated : item)),
+        ),
+      )
+      void saveSession(updated)
+    },
+    [sessions],
+  )
+
   const removeSession = useCallback(
     (sessionId: string) => {
       if (undoState?.session.id === sessionId) {
@@ -318,6 +379,19 @@ export function useFeedingTracker() {
 
   const updateSettings = useCallback((partial: Partial<AppSettings>) => {
     mutatedSettingsBeforeHydrateRef.current = true
+    const currentActive = activeSessionRef.current
+    if (partial.trackingMode === 'quick' && currentActive) {
+      const converted = convertActiveToQuickSession(currentActive)
+      mutatedActiveBeforeHydrateRef.current = true
+      activeSessionRef.current = null
+      setActiveSession(null)
+      setSessions((prev) => {
+        const withoutConverted = prev.filter((item) => item.id !== converted.id)
+        return sortSessionsDesc([converted, ...withoutConverted])
+      })
+      void clearActiveSession()
+      void saveSession(converted)
+    }
     setSettings((prev) => {
       const next = { ...prev, ...partial }
       void saveSettings(next)
@@ -368,8 +442,11 @@ export function useFeedingTracker() {
     endWithCustomTime,
     undoEnd,
     adjustStartTime,
+    logQuickSide,
     logPastSession,
+    logPastQuickSession,
     editSession,
+    editQuickSession,
     removeSession,
     updateSettings,
     toggleQuickTheme,

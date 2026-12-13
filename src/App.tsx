@@ -40,8 +40,11 @@ export function App() {
     endWithCustomTime,
     undoEnd,
     adjustStartTime,
+    logQuickSide,
     logPastSession,
+    logPastQuickSession,
     editSession,
+    editQuickSession,
     removeSession,
     updateSettings,
     toggleQuickTheme,
@@ -49,7 +52,7 @@ export function App() {
     importBackup,
   } = useFeedingTracker()
 
-  useWakeLock(Boolean(activeSession))
+  useWakeLock(settings.trackingMode === 'timer' && Boolean(activeSession))
   const { showInstallHint, dismissInstallHint } = useInstallHint()
   const [sheet, setSheet] = useState<SheetModal>({ type: 'none' })
 
@@ -67,6 +70,7 @@ export function App() {
       {showInstallHint && <InstallBanner onDismiss={dismissInstallHint} />}
 
       <HeroCard
+        trackingMode={settings.trackingMode}
         activeSession={activeSession}
         lastSession={lastSession}
         suggestedNextSide={suggestedNextSide}
@@ -76,9 +80,11 @@ export function App() {
       />
 
       <ThumbControls
+        trackingMode={settings.trackingMode}
         activeSession={activeSession}
         suggestedNextSide={suggestedNextSide}
         onStartSide={startSide}
+        onQuickLogSide={logQuickSide}
         onSwitchSide={switchSide}
         onEndFeeding={endFeeding}
       />
@@ -94,29 +100,34 @@ export function App() {
         <UndoToast message={undoState.label} onUndo={undoEnd} />
       )}
 
-      {sheet.type === 'forgot-end' && activeSession && (
-        <ForgotEndSheet
-          activeSession={activeSession}
-          now={now}
-          onSaveDuration={endWithOverrideMinutes}
-          onSaveCustomEndTime={endWithCustomTime}
-          onClose={closeSheet}
-        />
-      )}
+      {sheet.type === 'forgot-end' &&
+        settings.trackingMode === 'timer' &&
+        activeSession && (
+          <ForgotEndSheet
+            activeSession={activeSession}
+            now={now}
+            onSaveDuration={endWithOverrideMinutes}
+            onSaveCustomEndTime={endWithCustomTime}
+            onClose={closeSheet}
+          />
+        )}
 
-      {sheet.type === 'adjust-start' && activeSession && (
-        <AdjustStartSheet
-          activeSession={activeSession}
-          now={now}
-          onSaveStartTime={adjustStartTime}
-          onClose={closeSheet}
-        />
-      )}
+      {sheet.type === 'adjust-start' &&
+        settings.trackingMode === 'timer' &&
+        activeSession && (
+          <AdjustStartSheet
+            activeSession={activeSession}
+            now={now}
+            onSaveStartTime={adjustStartTime}
+            onClose={closeSheet}
+          />
+        )}
 
       {sheet.type === 'edit' && (
         <EditFeedingSheet
           session={sheet.session}
           onSave={editSession}
+          onSaveQuick={editQuickSession}
           onDelete={removeSession}
           onClose={closeSheet}
         />
@@ -124,9 +135,11 @@ export function App() {
 
       {sheet.type === 'log-past' && (
         <LogPastSheet
+          trackingMode={settings.trackingMode}
           suggestedNextSide={suggestedNextSide}
           now={now}
           onSave={logPastSession}
+          onSaveQuick={logPastQuickSession}
           onClose={closeSheet}
         />
       )}

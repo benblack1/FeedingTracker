@@ -1,23 +1,29 @@
-import type { ActiveSession, Side } from '../types/feeding'
+import type { ActiveSession, Side, TrackingMode } from '../types/feeding'
 import { getActiveCurrentSide } from '../domain/feedingLogic'
 
 interface ThumbControlsProps {
+  trackingMode: TrackingMode
   activeSession: ActiveSession | null
   suggestedNextSide: Side | null
   onStartSide: (side: Side) => void
+  onQuickLogSide: (side: Side) => void
   onSwitchSide: (side: Side) => void
   onEndFeeding: () => void
 }
 
 export function ThumbControls({
+  trackingMode,
   activeSession,
   suggestedNextSide,
   onStartSide,
+  onQuickLogSide,
   onSwitchSide,
   onEndFeeding,
 }: ThumbControlsProps) {
-  const isActive = Boolean(activeSession)
-  const currentSide = activeSession ? getActiveCurrentSide(activeSession) : null
+  const isQuickMode = trackingMode === 'quick'
+  const isActive = !isQuickMode && Boolean(activeSession)
+  const currentSide =
+    isActive && activeSession ? getActiveCurrentSide(activeSession) : null
 
   const renderSideButton = (side: Side) => {
     const fullName = side === 'L' ? 'Left' : 'Right'
@@ -28,14 +34,18 @@ export function ThumbControls({
     if (isCurrent) classNames.push('active-side')
     if (isRecommended) classNames.push('recommended')
 
-    const labelText = !isActive
-      ? `Start ${fullName}`
-      : isCurrent
-        ? `Nursing ${fullName}`
-        : `Switch to ${fullName}`
+    const labelText = isQuickMode
+      ? `Started ${fullName}`
+      : !isActive
+        ? `Start ${fullName}`
+        : isCurrent
+          ? `Nursing ${fullName}`
+          : `Switch to ${fullName}`
 
     const handleClick = () => {
-      if (!isActive) {
+      if (isQuickMode) {
+        onQuickLogSide(side)
+      } else if (!isActive) {
         onStartSide(side)
       } else if (!isCurrent) {
         onSwitchSide(side)

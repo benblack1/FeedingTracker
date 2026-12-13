@@ -1,4 +1,9 @@
-import type { ActiveSession, FeedingSession, Side } from '../types/feeding'
+import type {
+  ActiveSession,
+  FeedingSession,
+  Side,
+  TrackingMode,
+} from '../types/feeding'
 import {
   LONG_SESSION_THRESHOLD_MS,
   formatDurationShort,
@@ -10,6 +15,7 @@ import {
 } from '../domain/feedingLogic'
 
 interface HeroCardProps {
+  trackingMode: TrackingMode
   activeSession: ActiveSession | null
   lastSession: FeedingSession | null
   suggestedNextSide: Side | null
@@ -19,6 +25,7 @@ interface HeroCardProps {
 }
 
 export function HeroCard({
+  trackingMode,
   activeSession,
   lastSession,
   suggestedNextSide,
@@ -26,7 +33,7 @@ export function HeroCard({
   onOpenAdjustStart,
   onOpenForgotEnd,
 }: HeroCardProps) {
-  if (activeSession) {
+  if (trackingMode === 'timer' && activeSession) {
     const { currentSide, currentSideMs, totalMs, bySideMs, hasMultipleSegments } =
       getActiveDurations(activeSession, now)
     const curLabel = currentSide === 'L' ? 'Left' : 'Right'
@@ -75,13 +82,38 @@ export function HeroCard({
     return (
       <section className="hero-card" aria-label="Feeding status">
         <div className="hero-eyebrow">Ready When You Are</div>
-        <div className="hero-cue-row">Start a feeding</div>
-        <p className="hero-sub">Tap Left or Right below — 1 tap to begin</p>
+        <div className="hero-cue-row">
+          {trackingMode === 'quick' ? 'Log a feeding' : 'Start a feeding'}
+        </div>
+        <p className="hero-sub">
+          {trackingMode === 'quick'
+            ? 'Tap Left or Right below — 1 tap logs side & time'
+            : 'Tap Left or Right below — 1 tap to begin'}
+        </p>
       </section>
     )
   }
 
   const nextName = suggestedNextSide === 'L' ? 'Left' : 'Right'
+
+  if (lastSession.quickLog) {
+    const lastSideName = lastSession.segments[0]?.side === 'R' ? 'Right' : 'Left'
+    const ago = formatRelativeAgo(lastSession.startedAt, now)
+
+    return (
+      <section className="hero-card" aria-label="Suggested next side">
+        <div className="hero-eyebrow">Suggested Next</div>
+        <div className="hero-cue-row">
+          <span className={`side-dot ${suggestedNextSide}`} aria-hidden="true" />
+          <span>Start on {nextName}</span>
+        </div>
+        <p className="hero-sub">
+          Last: Started {lastSideName} · {ago} ({formatTimeOfDay(lastSession.startedAt)})
+        </p>
+      </section>
+    )
+  }
+
   const summary = getSessionSummary(lastSession)
   const breakdown = lastSession.segments
     .map((seg) => {

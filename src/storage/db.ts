@@ -118,6 +118,7 @@ function isValidActiveSession(val: unknown): val is ActiveSession {
     Number.isFinite(obj.updatedAt) &&
     Array.isArray(obj.segments) &&
     obj.segments.length > 0 &&
+    (obj.quickLog === undefined || typeof obj.quickLog === 'boolean') &&
     obj.segments.every(isValidSegment)
   )
 }
@@ -134,6 +135,7 @@ function isValidCompletedSession(val: unknown): val is FeedingSession {
     Number.isFinite(obj.endedAt) &&
     Array.isArray(obj.segments) &&
     obj.segments.length > 0 &&
+    (obj.quickLog === undefined || typeof obj.quickLog === 'boolean') &&
     obj.segments.every(
       (s) =>
         isValidSegment(s) &&
@@ -154,7 +156,11 @@ function normalizeSettings(val: unknown): AppSettings {
     obj.nextSideRule === 'alternate-start' || obj.nextSideRule === 'opposite-last'
       ? obj.nextSideRule
       : DEFAULT_SETTINGS.nextSideRule
-  return { theme, nextSideRule }
+  const trackingMode =
+    obj.trackingMode === 'timer' || obj.trackingMode === 'quick'
+      ? obj.trackingMode
+      : DEFAULT_SETTINGS.trackingMode
+  return { theme, nextSideRule, trackingMode }
 }
 
 export async function loadInitialState(): Promise<{

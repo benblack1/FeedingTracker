@@ -11,7 +11,11 @@ import {
   saveSession,
   saveSettings,
 } from '../storage/db'
-import { createManualSession, startNewSession } from '../domain/feedingLogic'
+import {
+  createManualSession,
+  createQuickSession,
+  startNewSession,
+} from '../domain/feedingLogic'
 
 async function clearStorage() {
   await resetDbConnectionForTests()
@@ -81,23 +85,65 @@ describe('storage/db', () => {
   })
 
   it('persists settings and validates backup JSON roundtrips', async () => {
-    await saveSettings({ theme: 'dark', nextSideRule: 'opposite-last' })
+    await saveSettings({
+      theme: 'dark',
+      nextSideRule: 'opposite-last',
+      trackingMode: 'quick',
+    })
     const s1 = createManualSession({
       sides: 'LR',
       totalMinutes: 20,
       endedAt: 1_700_030_000_000,
     })
-    await replaceAllSessions([s1])
+    const q1 = createQuickSession('R', 1_700_040_000_000)
+    await replaceAllSessions([s1, q1])
 
     const state = await loadInitialState()
-    expect(state.settings).toEqual({ theme: 'dark', nextSideRule: 'opposite-last' })
+    expect(state.settings).toEqual({
+      theme: 'dark',
+      nextSideRule: 'opposite-last',
+      trackingMode: 'quick',
+    })
+    expect(state.sessions).toHaveLength(2)
+    expect(state.sessions[0].quickLog).toBe(true)
 
     const raw = createBackupJson(state.sessions, state.settings)
     const parsed = parseBackupJson(raw)
-    expect(parsed.sessions).toHaveLength(1)
-    expect(parsed.settings?.theme).toBe('dark')
+    expect(parsed.sessions).toHaveLength(2)
+    expect(parsed.sessions[0].quickLog).toBe(true)
+    expect(parsed.settings).toEqual({
+      theme: 'dark',
+      nextSideRule: 'opposite-last',
+      trackingMode: 'quick',
+    })
 
     expect(() => parseBackupJson('not json')).toThrow(/valid JSON/i)
     expect(() => parseBackupJson('{}')).toThrow(/missing feeding sessions/i)
+  })
+
+  it('defaults trackingMode to timer for legacy settings without trackingMode', async () => {
+    localStorage.setItem(
+      'nuzzle:settings',
+      JSON.stringify({ theme: 'light', nextSideRule: 'alternate-start' }),
+    )
+    const state = await loadInitialState()
+    expect(state.settings).toEqual({
+      theme: 'light',
+      nextSideRule: 'alternate-start',
+      trackingMode: 'timer',
+    })
+
+    const legacyBackup = JSON.stringify({
+      version: 1,
+      exportedAt: 1_700_050_000_000,
+      sessions: [],
+      settings: { theme: 'dark', nextSideRule: 'opposite-last' },
+    })
+    const parsed = parseBackupJson(legacyBackup)
+    expect(parsed.settings).toEqual({
+      theme: 'dark',
+      nextSideRule: 'opposite-last',
+      trackingMode: 'timer',
+    })
   })
 })

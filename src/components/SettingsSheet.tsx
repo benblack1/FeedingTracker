@@ -3,6 +3,7 @@ import type {
   AppSettings,
   NextSideRule,
   ThemePreference,
+  TrackingMode,
 } from '../types/feeding'
 import type { PersistenceStatus } from '../storage/db'
 import { BottomSheet } from './BottomSheet'
@@ -26,6 +27,11 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
 const RULE_OPTIONS: { value: NextSideRule; label: string }[] = [
   { value: 'alternate-start', label: 'Alternate starting side' },
   { value: 'opposite-last', label: 'Opposite side finished' },
+]
+
+const MODE_OPTIONS: { value: TrackingMode; label: string }[] = [
+  { value: 'timer', label: 'Timer' },
+  { value: 'quick', label: '1-Tap' },
 ]
 
 export function SettingsSheet({
@@ -75,6 +81,25 @@ export function SettingsSheet({
 
   return (
     <BottomSheet title="Settings & Backup" onClose={onClose}>
+      <div className="field-label">Tracking mode</div>
+      <div className="chip-row">
+        {MODE_OPTIONS.map((opt) => (
+          <button
+            key={opt.value}
+            type="button"
+            className={`chip-btn ${settings.trackingMode === opt.value ? 'selected' : ''}`}
+            onClick={() => onUpdateSettings({ trackingMode: opt.value })}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+      <p className="settings-status">
+        {settings.trackingMode === 'quick'
+          ? '1 tap logs which side you started on and the time — no timer to stop.'
+          : 'Track start time, switch sides, and duration for each feeding.'}
+      </p>
+
       <div className="field-label">Appearance</div>
       <div className="chip-row">
         {THEME_OPTIONS.map((opt) => (
@@ -89,19 +114,23 @@ export function SettingsSheet({
         ))}
       </div>
 
-      <div className="field-label">Next-side reminder</div>
-      <div className="chip-row">
-        {RULE_OPTIONS.map((opt) => (
-          <button
-            key={opt.value}
-            type="button"
-            className={`chip-btn ${settings.nextSideRule === opt.value ? 'selected' : ''}`}
-            onClick={() => onUpdateSettings({ nextSideRule: opt.value })}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
+      {settings.trackingMode === 'timer' && (
+        <>
+          <div className="field-label">Next-side reminder</div>
+          <div className="chip-row">
+            {RULE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={`chip-btn ${settings.nextSideRule === opt.value ? 'selected' : ''}`}
+                onClick={() => onUpdateSettings({ nextSideRule: opt.value })}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <div className="field-label">On-device data ({sessionCount} saved)</div>
       <p className="settings-status">{storageLabel}</p>

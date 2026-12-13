@@ -54,17 +54,23 @@ export function RecentFeedings({
                 {group.sessions.map((session) => {
                   const summary = getSessionSummary(session)
                   const ago = formatRelativeAgo(session.startedAt, now)
-                  const segParts = session.segments.map((seg) => {
-                    const mins = Math.max(
-                      1,
-                      Math.round(((seg.endedAt ?? session.endedAt) - seg.startedAt) / 60_000),
-                    )
-                    return `${seg.side} ${mins}m`
-                  })
-                  const detailText =
-                    segParts.length > 1
+                  const isQuick = Boolean(session.quickLog)
+                  const startSideLabel =
+                    session.segments[0]?.side === 'R' ? 'Right side' : 'Left side'
+                  const segParts = isQuick
+                    ? []
+                    : session.segments.map((seg) => {
+                        const mins = Math.max(
+                          1,
+                          Math.round(((seg.endedAt ?? session.endedAt) - seg.startedAt) / 60_000),
+                        )
+                        return `${seg.side} ${mins}m`
+                      })
+                  const detailText = isQuick
+                    ? `${ago} · Started ${session.segments[0]?.side === 'R' ? 'Right' : 'Left'}`
+                    : segParts.length > 1
                       ? `${ago} · ${segParts.join(' · ')}`
-                      : `${ago} · ${session.segments[0]?.side === 'L' ? 'Left side' : 'Right side'}`
+                      : `${ago} · ${startSideLabel}`
 
                   return (
                     <button
@@ -91,9 +97,11 @@ export function RecentFeedings({
                       </div>
 
                       <div className="log-row-right">
-                        <span className="log-dur">
-                          {formatDurationShort(summary.totalMs)}
-                        </span>
+                        {!isQuick && (
+                          <span className="log-dur">
+                            {formatDurationShort(summary.totalMs)}
+                          </span>
+                        )}
                         <span className="log-chev" aria-hidden="true">
                           ›
                         </span>

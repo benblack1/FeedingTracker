@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   adjustActiveStartTime,
   computeSuggestedNextSide,
+  convertActiveToQuickSession,
   createManualSession,
+  createQuickSession,
   finishActiveSession,
   finishWithCustomEndTime,
   finishWithOverrideDuration,
@@ -14,6 +16,7 @@ import {
   reopenSessionAsActive,
   startNewSession,
   switchActiveSide,
+  updateQuickSession,
   updateSession,
 } from '../domain/feedingLogic'
 
@@ -135,5 +138,44 @@ describe('feedingLogic', () => {
     expect(formatDurationShort(30_000)).toBe('< 1m')
     expect(formatDurationShort(18 * 60_000)).toBe('18m')
     expect(formatDurationShort(75 * 60_000)).toBe('1h 15m')
+  })
+
+  it('creates, updates, converts, and alternates suggestions for 1-tap quick logs', () => {
+    const t0 = 1_700_000_000_000
+    const quick = createQuickSession('L', t0)
+    expect(quick.quickLog).toBe(true)
+    expect(quick.startedAt).toBe(t0)
+    expect(quick.endedAt).toBe(t0)
+    expect(quick.segments).toEqual([{ side: 'L', startedAt: t0, endedAt: t0 }])
+    expect(computeSuggestedNextSide([quick], 'alternate-start')).toBe('R')
+    expect(computeSuggestedNextSide([quick], 'opposite-last')).toBe('R')
+
+    const updated = updateQuickSession(quick, t0 - 5 * 60_000, 'R')
+    expect(updated.id).toBe(quick.id)
+    expect(updated.quickLog).toBe(true)
+    expect(updated.startedAt).toBe(t0 - 5 * 60_000)
+    expect(updated.endedAt).toBe(t0 - 5 * 60_000)
+    expect(updated.segments).toEqual([
+      { side: 'R', startedAt: t0 - 5 * 60_000, endedAt: t0 - 5 * 60_000 },
+    ])
+    expect(computeSuggestedNextSide([updated], 'alternate-start')).toBe('L')
+
+    const active = switchActiveSide(startNewSession('L', t0), 'R', t0 + 10 * 60_000)
+    const converted = convertActiveToQuickSession(active)
+    expect(converted.id).toBe(active.id)
+    expect(converted.quickLog).toBe(true)
+    expect(converted.startedAt).toBe(t0)
+    expect(converted.endedAt).toBe(t0)
+    expect(converted.segments).toEqual([{ side: 'L', startedAt: t0, endedAt: t0 }])
+
+    // Mixed timed + quick history suggests based on newest entry
+    const olderTimed = createManualSession({
+      sides: 'RL',
+      totalMinutes: 16,
+      endedAt: t0 - 3 * 60 * 60_000,
+    })
+    const newerQuick = createQuickSession('R', t0 + 60_000)
+    expect(computeSuggestedNextSide([olderTimed, newerQuick], 'alternate-start')).toBe('L')
+    expect(computeSuggestedNextSide([olderTimed, newerQuick], 'opposite-last')).toBe('L')
   })
 })

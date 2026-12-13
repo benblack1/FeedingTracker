@@ -4,6 +4,8 @@ export type ThemePreference = 'auto' | 'light' | 'dark'
 
 export type NextSideRule = 'alternate-start' | 'opposite-last'
 
+export type TrackingMode = 'timer' | 'quick'
+
 export interface FeedingSegment {
   side: Side
   startedAt: number
@@ -15,6 +17,7 @@ export interface FeedingSession {
   startedAt: number
   endedAt: number
   segments: FeedingSegment[]
+  quickLog?: boolean
 }
 
 export interface ActiveSession {
@@ -27,6 +30,7 @@ export interface ActiveSession {
 export interface AppSettings {
   theme: ThemePreference
   nextSideRule: NextSideRule
+  trackingMode: TrackingMode
 }
 
 export interface BackupPayload {
@@ -39,4 +43,5 @@ export interface BackupPayload {
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'auto',
   nextSideRule: 'alternate-start',
+  trackingMode: 'timer',
 }

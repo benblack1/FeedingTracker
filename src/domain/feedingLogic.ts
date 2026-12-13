@@ -33,6 +33,46 @@ export function startNewSession(side: Side, now = Date.now()): ActiveSession {
   }
 }
 
+export function createQuickSession(
+  side: Side,
+  startedAt = Date.now(),
+): FeedingSession {
+  return {
+    id: generateId(),
+    startedAt,
+    endedAt: startedAt,
+    segments: [{ side, startedAt, endedAt: startedAt }],
+    quickLog: true,
+  }
+}
+
+export function updateQuickSession(
+  session: FeedingSession,
+  updatedStartAt: number,
+  side: Side,
+): FeedingSession {
+  return {
+    ...session,
+    startedAt: updatedStartAt,
+    endedAt: updatedStartAt,
+    segments: [{ side, startedAt: updatedStartAt, endedAt: updatedStartAt }],
+    quickLog: true,
+  }
+}
+
+export function convertActiveToQuickSession(
+  active: ActiveSession,
+): FeedingSession {
+  const side = active.segments[0]?.side ?? 'L'
+  return {
+    id: active.id,
+    startedAt: active.startedAt,
+    endedAt: active.startedAt,
+    segments: [{ side, startedAt: active.startedAt, endedAt: active.startedAt }],
+    quickLog: true,
+  }
+}
+
 export function switchActiveSide(
   active: ActiveSession,
   nextSide: Side,

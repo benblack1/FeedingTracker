@@ -15,6 +15,7 @@ Nuzzle launches full-screen with its own Pure Milk Drop icon (matching iOS Tinte
 ## Features
 
 - **1-Tap Core Loop:** 1 tap on **L** or **R** to start, 1 tap on the other side to switch while preserving per-side minutes, and 1 tap on **End Feeding** (with an 8-second **Undo** toast).
+- **Optional 1-Tap Mode:** Toggle **Tracking mode** to **1-Tap** under `⋯` Settings for simpler tracking — 1 tap logs the starting side and timestamp with no timer to stop, and automatically suggests the opposite side next time.
 - **Smart Next-Side Cue:** Recommends which side to start with next (defaults to alternating the starting side per lactation consultant guidelines) and shows the last feeding right at the top.
 - **Subtle Recovery:**
   - *Forgot to hit end?* After 45 minutes, a gentle banner lets you pick `10m / 15m / 20m / 25m` or an exact end time.
