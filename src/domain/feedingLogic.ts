@@ -438,6 +438,21 @@ export function formatDurationShort(ms: number): string {
   return `${totalMins}m`
 }
 
+export function formatFeedingGap(ms: number): string {
+  const safeMs = Math.max(0, ms)
+  if (Math.round(safeMs / 1000) < 60) return '< 1m'
+  const totalMins = Math.round(safeMs / 60_000)
+  if (totalMins < 60) return `${totalMins}m`
+  const totalHours = Math.floor(totalMins / 60)
+  const remMins = totalMins % 60
+  if (totalHours < 24) {
+    return remMins > 0 ? `${totalHours}h ${remMins}m` : `${totalHours}h`
+  }
+  const days = Math.floor(totalHours / 24)
+  const remHours = totalHours % 24
+  return remHours > 0 ? `${days}d ${remHours}h` : `${days}d`
+}
+
 export function formatTimeOfDay(ms: number): string {
   return new Intl.DateTimeFormat(undefined, {
     hour: 'numeric',

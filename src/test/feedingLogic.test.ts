@@ -9,6 +9,7 @@ import {
   finishWithCustomEndTime,
   finishWithOverrideDuration,
   formatDurationShort,
+  formatFeedingGap,
   formatTimer,
   getActiveDurations,
   getSessionSummary,
@@ -138,6 +139,15 @@ describe('feedingLogic', () => {
     expect(formatDurationShort(30_000)).toBe('< 1m')
     expect(formatDurationShort(18 * 60_000)).toBe('18m')
     expect(formatDurationShort(75 * 60_000)).toBe('1h 15m')
+
+    expect(formatFeedingGap(0)).toBe('< 1m')
+    expect(formatFeedingGap(40_000)).toBe('< 1m')
+    expect(formatFeedingGap(45 * 60_000)).toBe('45m')
+    expect(formatFeedingGap(2 * 60 * 60_000)).toBe('2h')
+    expect(formatFeedingGap(150 * 60_000)).toBe('2h 30m')
+    expect(formatFeedingGap(24 * 60 * 60_000)).toBe('1d')
+    expect(formatFeedingGap((24 * 60 - 1) * 60_000 + 40_000)).toBe('1d')
+    expect(formatFeedingGap(26 * 60 * 60_000)).toBe('1d 2h')
   })
 
   it('creates, updates, converts, and alternates suggestions for 1-tap quick logs', () => {

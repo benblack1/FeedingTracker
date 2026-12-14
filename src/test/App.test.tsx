@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App'
@@ -7,7 +7,11 @@ import {
   saveActiveSession,
   saveSession,
 } from '../storage/db'
-import { createManualSession, startNewSession } from '../domain/feedingLogic'
+import {
+  createManualSession,
+  createQuickSession,
+  startNewSession,
+} from '../domain/feedingLogic'
 
 async function resetPersistence() {
   await resetDbConnectionForTests()
@@ -280,5 +284,73 @@ describe('Nuzzle App integration', () => {
       expect(screen.getByRole('button', { name: 'Started Left' })).toBeInTheDocument()
     })
     expect(screen.queryByText(/Nursing/i)).not.toBeInTheDocument()
+  })
+
+  it('shows time between consecutive feedings across same-day and overnight rows', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const fakeNow = new Date(2026, 11, 13, 9, 0, 0).getTime()
+      vi.setSystemTime(fakeNow)
+
+      const latest = createQuickSession(
+        'L',
+        new Date(2026, 11, 13, 8, 0, 0).getTime(),
+      )
+      const earlierToday = createQuickSession(
+        'R',
+        new Date(2026, 11, 13, 5, 30, 0).getTime(),
+      )
+      const yesterdayNight = createQuickSession(
+        'L',
+        new Date(2026, 11, 12, 22, 0, 0).getTime(),
+      )
+
+      await saveSession(yesterdayNight)
+      await saveSession(earlierToday)
+      await saveSession(latest)
+
+      render(<App />)
+
+      const logSection = screen.getByRole('region', { name: 'Recent feedings' })
+      await waitFor(() => {
+        expect(within(logSection).getByText('Today')).toBeInTheDocument()
+      })
+
+      expect(within(logSection).getByText('Yesterday')).toBeInTheDocument()
+      expect(within(logSection).getByText(/1h ago · Started Left/i)).toBeInTheDocument()
+      expect(within(logSection).getByText('Started Right')).toBeInTheDocument()
+      expect(within(logSection).getByText('Started Left')).toBeInTheDocument()
+      expect(within(logSection).queryByText(/3h 30m ago/i)).not.toBeInTheDocument()
+      expect(within(logSection).queryByText(/11h ago/i)).not.toBeInTheDocument()
+
+      const gaps = within(logSection).getAllByLabelText(/between feedings$/i)
+      expect(gaps).toHaveLength(2)
+      expect(gaps[0]).toHaveTextContent('2h 30m')
+      expect(gaps[1]).toHaveTextContent('7h 30m')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('shows 14 gaps for 15 visible rows and reveals the 15th gap when expanded', async () => {
+    const user = userEvent.setup()
+    const base = Date.now()
+    for (let i = 0; i < 16; i += 1) {
+      await saveSession(
+        createQuickSession(i % 2 === 0 ? 'L' : 'R', base - (i + 1) * 60 * 60_000),
+      )
+    }
+
+    render(<App />)
+
+    const logSection = screen.getByRole('region', { name: 'Recent feedings' })
+    await waitFor(() => {
+      expect(within(logSection).getByRole('button', { name: 'Show all 16 feedings' })).toBeInTheDocument()
+    })
+
+    expect(within(logSection).getAllByLabelText(/between feedings$/i)).toHaveLength(14)
+
+    await user.click(within(logSection).getByRole('button', { name: 'Show all 16 feedings' }))
+    expect(within(logSection).getAllByLabelText(/between feedings$/i)).toHaveLength(15)
   })
 })
